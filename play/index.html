@@ -4871,11 +4871,18 @@ function notiTick(dt){
 function resize(){renderer.setSize(innerWidth,innerHeight,false);if(composer)composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?48:36;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();renderDiary();applyTime();setGfx(hq);try{jangBadge();}catch(e){}
 const clock=new THREE.Clock();let saveT=0,tAcc=0;
+// 동산 시계는 실제로 흐른 시간만큼 가요. 화면이 느린 기기에서도 장터 시계와 어긋나지 않게요.
+// (전에는 화면을 한 번 그릴 때마다 조금씩 더했는데, 느린 기기에서는 그만큼 시계가 뒤처졌어요)
+let clkReal=0;
+function clkAdvance(dt){if(MODE==='village')return;const now=Date.now(),gap=now-clkReal;clkReal=now;
+  if(clkManual||speed!==1){clk.gt+=dt*2*speed;return;}       // 테스트로 시간을 바꾼 동안은 예전 방식
+  if(gap>1000||gap<0){syncClock();return;}                    // 시작 직후·한참 멈췄다 돌아온 때: 장터 시각에 다시 맞춤
+  save.gt+=gap/1000*2;}
 function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
-  if(started){clk.gt+=dt*2*speed;const per=periodOf(hourNow());if(per!==lastPeriod){lastPeriod=per;toast(PER_TOAST[per]);
+  if(started){clkAdvance(dt);const per=periodOf(hourNow());if(per!==lastPeriod){lastPeriod=per;toast(PER_TOAST[per]);
       if(per==='night'){const c=animals.filter(a=>a.sp==='cat'&&a.L.night&&a.pose!=='sleep');if(c.length){const k=pick(c);say(k,k.L.night);}}
       animals.forEach(a=>{if(a.sp==='dog'&&per==='night'&&a.state!=='act')a.timer=0;});}}
-  tAcc+=dt;if(tAcc>.25){applyTime();tAcc=0;}
+  {const nw=Date.now();if(nw-tAcc>250||nw<tAcc){applyTime();tAcc=nw;}}
   globalChat-=dt;
   for(const a of animals)updateAnimal(a,started?dt*(speed>1?Math.min(speed,3):1):dt*.0,t);
   if(typeof AVAS!=='undefined'){for(const v of AVAS.slice())updateAv(v,dt,t);lookTick(dt);if(started){npcTick(dt*(speed>1?Math.min(speed,3):1),t);evTick(dt);}}
