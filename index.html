@@ -327,10 +327,10 @@ Array.prototype.forEach.call(document.querySelectorAll('a[href*="?go="]'),functi
     var b=document.createElement('button');b.type='button';b.textContent='✕';b.onclick=function(){files.splice(i,1);draw()};d.appendChild(b);th.appendChild(d)});
     ph.parentNode.style.display=files.length>=3?'none':'';}
   ph.onchange=function(){Array.prototype.forEach.call(ph.files,function(fl){if(files.length<3)files.push(fl)});ph.value='';draw()};
-  /* ---- 신청서 보내기: 사진을 줄인 뒤 FormSubmit으로 메일 전송 ---- */
-  var TO='meongnyang.dongsan@gmail.com';            // 확인 메일 승인 후 FormSubmit이 주는 무작위 주소로 바꾸면 메일 주소가 코드에 드러나지 않아요
+  /* ---- 신청서 보내기: 사진을 줄여 Supabase에 저장하고, 알림 메일은 FormSubmit으로 ---- */
+  var TO='meongnyang.dongsan@gmail.com';
   var ENDPOINT='https://formsubmit.co/'+TO;
-  var LIMIT=9.5*1024*1024;                            // FormSubmit 첨부 합계 10MB보다 조금 작게
+  var BUCKET='applications',LIMIT=12*1024*1024;      // 사진 3장 합계 상한 (한 장은 서버에서 5MB까지)
   var err=document.getElementById('apErr'),send=document.getElementById('apSend');
   function showErr(t){err.innerHTML=t;err.hidden=false;err.scrollIntoView({block:'nearest',behavior:'smooth'})}
   function loadImg(file){return new Promise(function(ok,no){var u=URL.createObjectURL(file),im=new Image();
@@ -342,7 +342,7 @@ Array.prototype.forEach.call(document.querySelectorAll('a[href*="?go="]'),functi
   function shrinkAll(list){
     var tries=[[1600,.85],[1280,.8],[1024,.75]];
     function attempt(i){var t=tries[i];
-      return Promise.all(list.map(function(fl){return shrink(fl,t[0],t[1]).catch(function(){return fl.size<3*1024*1024?fl:null})}))
+      return Promise.all(list.map(function(fl){return shrink(fl,t[0],t[1]).catch(function(){return fl.size<3*1024*1024&&/^image\//.test(fl.type)?fl:null})}))
       .then(function(bs){
         if(bs.some(function(b){return !b}))throw new Error('decode');
         var total=bs.reduce(function(a,b){return a+b.size},0);
@@ -350,45 +350,61 @@ Array.prototype.forEach.call(document.querySelectorAll('a[href*="?go="]'),functi
         if(total>LIMIT)throw new Error('big');
         return bs})}
     return attempt(0)}
-  function val(sel){var e=f.querySelector(sel);return e?e.value.trim():''}
+  function val(sel,max){var e=f.querySelector(sel);return e?e.value.trim().slice(0,max||200):''}
   function checked(n){var e=f.querySelector('input[name="'+n+'"]:checked');return e?e.value:''}
+  /* 게임과 같은 Supabase 설정·라이브러리를 필요할 때만 불러와요 */
+  function addScript(src){return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=function(){no(new Error('net'))};document.head.appendChild(sc)})}
+  var sbP=null;
+  function loadSb(){if(sbP)return sbP;
+    sbP=(window.DONGSAN_CONFIG?Promise.resolve():addScript('play/config.js'))
+      .then(function(){return window.supabase&&window.supabase.createClient?null:addScript('play/vendor/supabase.js')})
+      .then(function(){var C=window.DONGSAN_CONFIG||{};if(!C.supabaseUrl||!C.supabaseAnonKey||!window.supabase)throw new Error('net');
+        return {url:C.supabaseUrl.replace(/\/$/,''),sb:window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}});
+    sbP.catch(function(){sbP=null});return sbP}
+  function uuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+    var b=new Uint8Array(16);(window.crypto||window.msCrypto).getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+    var h=[].map.call(b,function(x){return(x+256).toString(16).slice(1)}).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
+  function withTimeout(p,ms){return new Promise(function(ok,no){var t=setTimeout(function(){no(new Error('slow'))},ms);p.then(function(v){clearTimeout(t);ok(v)},function(e){clearTimeout(t);no(e)})})}
+  /* 알림 메일: 글과 사진 주소만 보내요. 메일이 안 가도 신청서는 이미 서버에 저장돼 있어요 */
+  function notify(d,urls){try{
+    var fields=[['_subject','[동산 손님 신청] '+d.pet_name+' ('+d.kind+') · '+d.nick],['_template','table'],['_captcha','false'],['_replyto',d.email],
+      ['아이 이름',d.pet_name],['종류',d.kind],['품종',d.breed],['나이',d.age],['성별',d.sex],['털색·무늬',d.coat],['성격',d.trait],['지금',d.now_status],['하고 싶은 말',d.message],
+      ['보호자 별명',d.nick],['보호자 메일',d.email]];
+    urls.forEach(function(u,k){fields.push(['사진 '+(k+1),u])});
+    fields.push(['신청 번호',d.id],['동의','캐릭터 제작 동의 · 초대 시 소개 동의'],['신청 페이지',d.page]);
+    var hf=document.createElement('form');hf.method='POST';hf.action=ENDPOINT;hf.target='fsSink';hf.acceptCharset='UTF-8';hf.style.display='none';
+    fields.forEach(function(kv){if(!kv[1])return;var i=document.createElement('input');i.type='hidden';i.name=kv[0];i.value=kv[1];hf.appendChild(i)});
+    var hp=document.createElement('input');hp.type='text';hp.name='_honey';hf.appendChild(hp);
+    var sink=document.getElementById('fsSink');
+    if(!sink){sink=document.createElement('iframe');sink.name=sink.id='fsSink';sink.style.display='none';document.body.appendChild(sink)}
+    document.body.appendChild(hf);hf.submit();setTimeout(function(){hf.remove()},3000);
+  }catch(e){}}
   f.onsubmit=function(e){e.preventDefault();err.hidden=true;
     if(!files.length){alertBox('사진을 한 장 이상 골라 주세요.');f.querySelector('.up').scrollIntoView({block:'center',behavior:'smooth'});return}
-    if(typeof DataTransfer==='undefined'){showErr('이 브라우저에서는 사진을 함께 보낼 수 없어요. <b>'+TO+'</b>으로 사진과 함께 메일을 보내 주세요.');return}
     send.disabled=true;send.textContent='사진을 정리하는 중…';
+    var d={id:uuid(),pet_name:val('input[name="name"]',60)||'아이',kind:checked('kind'),breed:val('input[name="breed"]',60),age:val('input[name="age"]',40),
+      sex:val('select[name="sex"]',20),coat:val('input[name="coat"]',200),trait:val('input[name="trait"]',300),now_status:checked('now'),
+      message:val('textarea[name="msg"]',2000),nick:val('input[name="nick"]',40),email:val('input[name="email"]',120),page:location.href.split('#')[0].slice(0,200)};
     shrinkAll(files).then(function(blobs){
-      send.textContent='보내는 중…';
-      var nm=val('input[name="name"]')||'아이',kind=checked('kind');
-      var fields=[
-        ['_subject','[동산 손님 신청] '+nm+' ('+kind+') · '+val('input[name="nick"]')],
-        ['_template','table'],['_captcha','false'],['_replyto',val('input[name="email"]')],
-        ['아이 이름',nm],['종류',kind],['품종',val('input[name="breed"]')],['나이',val('input[name="age"]')],
-        ['성별',val('select[name="sex"]')],['털색·무늬',val('input[name="coat"]')],['성격',val('input[name="trait"]')],
-        ['지금',checked('now')],['하고 싶은 말',val('textarea[name="msg"]')],
-        ['보호자 별명',val('input[name="nick"]')],['보호자 메일',val('input[name="email"]')],
-        ['동의','캐릭터 제작 동의 · 초대 시 소개 동의'],['신청 페이지',location.href.split('#')[0]]
-      ];
-      var hf=document.createElement('form');hf.method='POST';hf.action=ENDPOINT;hf.enctype='multipart/form-data';hf.target='fsSink';hf.acceptCharset='UTF-8';hf.style.display='none';
-      fields.forEach(function(kv){if(!kv[1])return;var i=document.createElement('input');i.type='hidden';i.name=kv[0];i.value=kv[1];hf.appendChild(i)});
-      var hp=document.createElement('input');hp.type='text';hp.name='_honey';hf.appendChild(hp);
-      /* 사진 한 장마다 파일 칸을 따로 만들어요 (FormSubmit 문서의 방식). 파일 이름은 영문·숫자만 써요 */
-      blobs.forEach(function(b,k){var fi=document.createElement('input');fi.type='file';fi.name=k?'attachment'+(k+1):'attachment';
-        var dt=new DataTransfer();dt.items.add(new File([b],'photo_'+(k+1)+'.jpg',{type:'image/jpeg'}));fi.files=dt.files;hf.appendChild(fi)});
-      var sink=document.getElementById('fsSink');
-      if(!sink){sink=document.createElement('iframe');sink.name=sink.id='fsSink';sink.style.display='none';document.body.appendChild(sink)}
-      var finished=false,timer=setTimeout(function(){if(finished)return;finished=true;fail()},45000);
-      sink.onload=function(){if(finished)return;finished=true;clearTimeout(timer);ok(nm)};
-      document.body.appendChild(hf);hf.submit();setTimeout(function(){hf.remove()},1000);
-    }).catch(function(x){
-      send.disabled=false;send.textContent='신청서 보내기';
-      if(x&&x.message==='big')showErr('사진 용량이 너무 커요. 사진을 1~2장으로 줄여 다시 보내 주세요.');
-      else showErr('사진 한 장을 열지 못했어요. 다른 사진으로 바꾸거나 <b>'+TO+'</b>으로 직접 보내 주세요.');
+      send.textContent='사진을 올리는 중…';
+      return withTimeout(loadSb().then(function(S){
+        return Promise.all(blobs.map(function(b,k){
+          var type=b.type||'image/jpeg',ext=type==='image/jpeg'?'jpg':(type.split('/')[1]||'jpg').replace(/[^a-z0-9]/gi,'').slice(0,5)||'jpg';
+          var path=d.id+'/photo_'+(k+1)+'.'+ext;
+          return S.sb.storage.from(BUCKET).upload(path,b,{contentType:type,cacheControl:'3600',upsert:false}).then(function(r){
+            if(r.error)throw new Error('up');return S.url+'/storage/v1/object/public/'+BUCKET+'/'+path})}))
+        .then(function(urls){send.textContent='보내는 중…';d.photos=urls;
+          return S.sb.from('applications').insert(d).then(function(r){if(r.error)throw new Error('up');return urls})})}),90000);
+    }).then(function(urls){notify(d,urls);ok(d.pet_name)}).catch(function(x){
+      send.disabled=false;send.textContent='다시 보내기';var m=x&&x.message;
+      if(m==='big')showErr('사진 용량이 너무 커요. 사진을 1~2장으로 줄여 다시 보내 주세요.');
+      else if(m==='decode')showErr('사진 한 장을 열지 못했어요. 다른 사진으로 바꾸거나 <b>'+TO+'</b>으로 직접 보내 주세요.');
+      else if(m==='slow')showErr('보내는 데 시간이 너무 걸려요. 인터넷 연결을 확인하고 다시 보내 주세요.');
+      else showErr('신청서를 보내지 못했어요. 잠시 뒤 다시 보내거나 <b>'+TO+'</b>으로 사진과 함께 직접 보내 주세요.');
     });
   };
   function ok(nm){send.disabled=false;send.textContent='신청서 보내기';
     document.getElementById('apName').textContent=nm;f.hidden=true;done.hidden=false;m.querySelector('.sheet').scrollTop=0}
-  function fail(){send.disabled=false;send.textContent='다시 보내기';
-    showErr('보내는 데 시간이 너무 걸려요. 잠시 뒤 다시 보내거나 <b>'+TO+'</b>으로 직접 보내 주세요.')}
   function alertBox(t){var n=document.querySelector('.up span');var o=n.textContent;n.textContent=t;n.parentNode.classList.add('warn');
     setTimeout(function(){n.textContent=o;n.parentNode.classList.remove('warn')},2200)}
 })();
