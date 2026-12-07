@@ -3488,9 +3488,9 @@ function buildAvatar(lk){const L=k=>LOOK[k][lk[LKEYS.indexOf(k)]%LOOK[k].length]
     const tip=M(cyl(.09,.02,.14,8),'#f3a7bd');tip.position.set(0,.74,.15);tip.rotation.x=.35;rig.add(tip);}const hp=M(cyl(.25,.24,.1,14),B);hp.position.y=.36;rig.add(hp);
   const arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*.25,.72,0);const a=M(cyl(.06,.055,.3,8),T,1.15);a.position.y=-.15;sh.add(a);
     const hd=M(sphG(.065,10,8),S,1.1);hd.position.y=-.32;sh.add(hd);rig.add(sh);arms.push(sh);}
-  const head=new THREE.Group();head.position.y=1.06;rig.add(head);const hm=M(sphG(.32,20,16),S,1.05);hm.scale.set(1,.96,.98);head.add(hm);
-  for(const s of[-1,1]){const e=new THREE.Mesh(sphG(.045,12,10),toon('#2a1d16'));e.scale.z=.5;e.position.set(s*.11,.0,.29);head.add(e);
-    const h1=new THREE.Mesh(sphG(.015,6,4),new THREE.MeshBasicMaterial({color:'#ffffff'}));h1.position.set(s*.11+.014,.016,.312);head.add(h1);
+  const head=new THREE.Group();head.position.y=1.06;rig.add(head);const hm=M(sphG(.32,20,16),S,1.05);hm.scale.set(1,.96,.98);head.add(hm);const eyes=[],eyeHi=[];
+  for(const s of[-1,1]){const e=new THREE.Mesh(sphG(.045,12,10),toon('#2a1d16'));e.scale.z=.5;e.position.set(s*.11,.0,.29);head.add(e);eyes.push(e);
+    const h1=new THREE.Mesh(sphG(.015,6,4),new THREE.MeshBasicMaterial({color:'#ffffff'}));h1.position.set(s*.11+.014,.016,.312);head.add(h1);eyeHi.push(h1);
     const bl=new THREE.Mesh(sphG(.055,10,8),BLUSH);bl.scale.set(1.3,.6,.3);bl.position.set(s*.19,-.08,.25);bl.rotation.y=s*.6;head.add(bl);}
   const mo=new THREE.Mesh(new THREE.TorusGeometry(.035,.008,4,10,Math.PI),toon('#7a4a3a'));mo.rotation.z=Math.PI;mo.position.set(0,-.1,.305);head.add(mo);
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.345,20,14,0,Math.PI*2,0,Math.PI*.55),toon(H));cap.rotation.x=-.34;cap.position.set(0,.02,-.02);outl(cap,1.04);head.add(cap);
@@ -3502,7 +3502,7 @@ function buildAvatar(lk){const L=k=>LOOK[k][lk[LKEYS.indexOf(k)]%LOOK[k].length]
   if(hat===3||hat===4){const c=hat===3?'#c98f52':'#9aa5b1';const b=new THREE.Mesh(new THREE.SphereGeometry(.36,20,12,0,Math.PI*2,0,Math.PI*.5),toon(c));b.position.y=.04;b.rotation.x=-.15;outl(b,1.04);head.add(b);
     for(const s of[-1,1]){let e;if(hat===3){e=M(sphG(.14,12,10),'#a8703c',1.08);e.scale.set(.5,1.25,.9);e.position.set(s*.35,.02,-.02);e.rotation.z=s*.3;}
       else{e=M(new THREE.ConeGeometry(.11,.22,8),c,1.1);e.position.set(s*.2,.36,-.02);e.rotation.z=-s*.35;const inn=new THREE.Mesh(new THREE.ConeGeometry(.06,.13,8),toon('#f4b9b2'));inn.position.set(0,-.02,.04);e.add(inn);}head.add(e);}}
-  root.scale.setScalar(1.2);return{root,rig,legs,arms,head};}
+  root.scale.setScalar(1.2);return{root,rig,legs,arms,head,eyes,eyeHi};}
 const AVAS=[];
 function makeAv(lk,x,z,ex){const p=buildAvatar(lk);scene.add(p.root);const tag=document.createElement('div');tag.className='tag';tag.innerHTML='<div class="emo"></div><div class="bub"></div><div class="nm"></div>';tagsEl.appendChild(tag);
   const v=Object.assign({av:true,lk:lk.slice(),p,pos:new THREE.Vector3(x,0,z),y:groundY(x,z),dir:Math.PI,anim:'idle',state:'idle',pose:'idle',path:[],goal:null,tag,bubT:0,emo:'',emoT:0,an:{rigY:0,rx:0,l:[0,0],a:[0,0],az:[0,0]},animT:0},ex||{});
@@ -3511,7 +3511,7 @@ function removeAv(v){if(v.rfish){scene.remove(v.rfish);v.rfish=null;}if(SWING.ri
 function relook(v,lk){const r=v.p.root;scene.remove(r);v.p=buildAvatar(lk);v.lk=lk.slice();scene.add(v.p.root);}
 function sayAv(v,txt,dur){if(!v||!txt)return;const b=v.tag.querySelector('.bub');b.innerHTML=`<b>${v.name}</b>${txt}`;b.classList.add('on');v.bubT=dur||3.8;if(v.mine&&net)net.send('ph',{p:me.p,txt});}
 let myAv=null;
-function avGo(v,x,z,goal){if(v===myAv&&!goal)coachEv('walk');v.objNow=null;if(v.swing){v.swing=null;if(SWING.rider===v)SWING.rider=null;}if(v.fishing){if(v.fishing.fish)scene.remove(v.fishing.fish.m);v.fishing=null;if(v.rod){v.p.root.remove(v.rod);v.rod=null;}setTimeout(fishBtn,0);}if(v.y>surfY(v.pos.x,v.pos.z)+.25&&!(goal&&goal.y!=null))v.leap={t:0,y0:v.y};v.goal=goal||{kind:'go'};v.goal.x=x;v.goal.z=z;v.path=route({pos:v.pos,plan:v.goal,av:1},x,z);v.anim='walk';}
+function avGo(v,x,z,goal){if(v===myAv&&!goal)coachEv('walk');v.objNow=null;if(v.swing){v.swing=null;if(SWING.rider===v)SWING.rider=null;}if(v.fishing){if(v.fishing.fish)scene.remove(v.fishing.fish.m);v.fishing=null;if(v.rod){v.rod.parent&&v.rod.parent.remove(v.rod);v.rod=null;}setTimeout(fishBtn,0);}if(v.y>surfY(v.pos.x,v.pos.z)+.25&&!(goal&&goal.y!=null))v.leap={t:0,y0:v.y};v.goal=goal||{kind:'go'};v.goal.x=x;v.goal.z=z;v.path=route({pos:v.pos,plan:v.goal,av:1},x,z);v.anim='walk';}
 function avSit(v){const P=POIS.filter(q=>q.kind==='platform'&&!q.owner&&Math.hypot(q.x-v.pos.x,q.z-v.pos.z)<3.6).sort((a,b)=>Math.hypot(a.x-v.pos.x,a.z-v.pos.z)-Math.hypot(b.x-v.pos.x,b.z-v.pos.z))[0];
   if(P){avGo(v,P.x+rand(-P.ax,P.ax)*.8,P.z+rand(-P.az,P.az)*.8,{kind:'sit',y:P.y,poi:P});}else{v.path=[];v.goal={kind:'sit',y:null};v.anim='sit';}}
 function avPet(v,a){if(a.pig){const x=clamp(a.pos.x,PEN.x-PEN.hw+.4,PEN.x+PEN.hw-.4),z=PEN.z+PEN.hd+.55;avGo(v,x,z,{kind:'pet',who:a,fence:true});return;}avGo(v,a.pos.x,a.pos.z,{kind:'pet',who:a});}
@@ -3587,7 +3587,7 @@ function objArrive(v,g){const o=g.obj,S=(t,d)=>sayAv(v,t,d||3.4);v.objNow=o;cons
   case'stream':v.anim='crouch';v.animT=2.6;S(pick(['물이 차갑다! 시원해','송사리가 보인다!','졸졸졸… 물소리 좋다']));{const p=fxMid(v,X,Z,.6);emit(p.x,waterY(p.x,p.z)+.05,p.z,'#e6f7ff',10,.8,1.4);}
     {const d=nearA(v.pos.x,v.pos.z,a=>a.sp==='dog',10)[0];if(d){comeA(d,v.pos.x,v.pos.z);setTimeout(()=>say(d,'물놀이? 나도 나도!',2.6),1500);}}break;
   case'gate':v.anim='wave';v.animT=1.8;S(pick(['다녀오겠습니다~','동산 밖은 어떤 모습일까?']));{const d=nearA(X,Z,a=>a.sp==='dog',14)[0];if(d){comeA(d,v.pos.x,v.pos.z);setTimeout(()=>say(d,'어디 가? 나도 갈래!',2.6),1500);}}break;
-  case'swing':if(SWING.rider&&SWING.rider!==v){S('누가 타고 있네. 기다려야지');break;}v.anim='sit';v.swing=true;v.swingT=0;v.dir=0;v.dirT=0;v.pos.x=SWING.x;v.pos.z=SWING.z;if(v.rod){v.p.root.remove(v.rod);v.rod=null;}v.fishing=null;SWING.rider=v;S(pick(['와아~ 바람 시원하다!','더 높이~ 하늘까지!','슝~ 슝~']));{const L=nearA(SWING.x,SWING.z,null,8).slice(0,2);L.forEach(a=>{a.dirTarget=Math.atan2(SWING.x-a.pos.x,SWING.z-a.pos.z);emo(a,'👀',2);});}diary('그네 나무에서 그네를 탔어요','swing');break;
+  case'swing':if(SWING.rider&&SWING.rider!==v){S('누가 타고 있네. 기다려야지');break;}v.anim='sit';v.swing=true;v.swingT=0;v.dir=0;v.dirT=0;v.pos.x=SWING.x;v.pos.z=SWING.z;if(v.rod){v.rod.parent&&v.rod.parent.remove(v.rod);v.rod=null;}v.fishing=null;SWING.rider=v;S(pick(['와아~ 바람 시원하다!','더 높이~ 하늘까지!','슝~ 슝~']));{const L=nearA(SWING.x,SWING.z,null,8).slice(0,2);L.forEach(a=>{a.dirTarget=Math.atan2(SWING.x-a.pos.x,SWING.z-a.pos.z);emo(a,'👀',2);});}diary('그네 나무에서 그네를 탔어요','swing');break;
   case'sunf':v.anim='idle';S(pick(['해바라기가 나보다 키가 커!','해님 쪽을 다 같이 보고 있네','붕붕… 꿀벌이 바쁘다']));emit(X,Y+1.6,Z,'#ffd34a',10,1,1.8);{const h=animals.filter(a=>!a.netDriven&&!a.mine&&!a.pig&&Math.hypot(a.pos.x-X,a.pos.z-Z)<5)[0];if(h)setTimeout(()=>{say(h,'까꿍! 여기 숨어 있었지롱',2.8);spawnHearts(h,2);},1300);}break;
   case'snack':v.anim='crouch';v.animT=3;S(pick(['앗 뜨거! 호호~ 포슬포슬하다','고구마 진짜 달다!','할머니, 잘 먹겠습니다!']));emo(v,'😋',3);if(SNACK){SNACK.eaten++;const g2=NPCS.find(n=>n.npc==='grandma'&&!n.hidden);if(g2)setTimeout(()=>sayAv(g2,pick(['많이 먹으렴~','천천히 먹어라, 뜨겁다','맛있지? 더 먹어라']),3),1500);}diary('할머니가 쪄 주신 감자와 고구마를 먹었어요','snackeat');break;
   case'sign':v.anim='idle';S('"멍냥이 동산 — 천천히 쉬어 가세요"',4);break;
@@ -3970,8 +3970,8 @@ function fishBtn(){const b=$('#vFish');if(!b)return;const F=myAv&&myAv.fishing;b
 function fishStart(v){if(!v)return;if(v.fishing){fishPull(v);return;}FSPOTS=FSPOTS||fishSpots();
   const p=FSPOTS.filter(q=>spotFree(q.x,q.z,v)).sort((a,b)=>Math.hypot(a.x-v.pos.x,a.z-v.pos.z)-Math.hypot(b.x-v.pos.x,b.z-v.pos.z))[0];if(!p)return;
   cam.follow=v;closeSheets();selected=null;avGo(v,p.x,p.z,{kind:'pfish',fx:p.fx,fz:p.fz,w:p.w});toast(p.w==='pond'?'🎣 연못가로 낚시하러 가요':'🎣 개울가로 낚시하러 가요');}
-function fishStop(v){if(!v)return;if(v.fishing&&v.fishing.fish)scene.remove(v.fishing.fish.m);v.fishing=null;if(v.rod){v.p.root.remove(v.rod);v.rod=null;}fishBtn();}
-function fishArrive(v,g){v.goal=null;v.anim='fish';v.dirT=Math.atan2(g.fx-v.pos.x,g.fz-v.pos.z);if(v.rod)v.p.root.remove(v.rod);makeRod(v);
+function fishStop(v){if(!v)return;if(v.fishing&&v.fishing.fish)scene.remove(v.fishing.fish.m);v.fishing=null;if(v.rod){v.rod.parent&&v.rod.parent.remove(v.rod);v.rod=null;}fishBtn();}
+function fishArrive(v,g){v.goal=null;v.anim='fish';v.dirT=Math.atan2(g.fx-v.pos.x,g.fz-v.pos.z);if(v.rod)v.rod.parent&&v.rod.parent.remove(v.rod);makeRod(v);
   v.fishing={w:g.w,ph:'wait',t:rand(4,9),n:0};sayAv(v,pick(['찌를 가만히 지켜보자…','물소리 좋다. 천천히 기다려야지','오늘은 뭐가 잡힐까?']),3);
   if(!save.fishTip){save.fishTip=1;toast('🎣 찌가 쏙 들어가고 ❗가 뜨면 [지금 당겨요!]를 눌러요');}fishBtn();
   const c=nearA(v.pos.x,v.pos.z,a=>a.sp==='cat',10)[0];if(c&&Math.random()<.6)setTimeout(()=>{if(v.fishing){comeA(c,v.pos.x,v.pos.z);setTimeout(()=>say(c,'물고기…? (옆에 얌전히 앉아요)',2.8),1600);}},2500);}
@@ -4021,7 +4021,7 @@ function remoteAct(v,n,dt,t){const fl=n.fl||'';if(v.rod&&v.rod.parent!==v.p.root
       const m=v.rfish;m.position.set(v.pos.x+Math.sin(v.dir)*.75,v.y+1.6,v.pos.z+Math.cos(v.dir)*.75);m.rotation.set(0,v.dir+Math.PI/2,Math.sin(t*14)*.35);if(m.userData.tail)m.userData.tail.rotation.y=Math.sin(t*20)*.6;}
     else if(v.rfish){scene.remove(v.rfish);v.rfish=null;}
     v.rph=ph;}
-  else{if(v.rod){v.p.root.remove(v.rod);v.rod=null;}if(v.rfish){scene.remove(v.rfish);v.rfish=null;}v.rph='';}
+  else{if(v.rod){v.rod.parent&&v.rod.parent.remove(v.rod);v.rod=null;}if(v.rfish){scene.remove(v.rfish);v.rfish=null;}v.rph='';}
   // 그네
   if(fl==='s'){if(!v.swing&&(!SWING.rider||SWING.rider===v)){v.swing=true;v.swingT=0;SWING.rider=v;}}
   else if(v.swing){v.swing=null;if(SWING.rider===v)SWING.rider=null;}}
@@ -4068,7 +4068,12 @@ function updateAv(v,dt,t){if(v.fishing)fishTick(v,dt,t);
   else{ar=[Math.sin(t*1.6)*.05,-Math.sin(t*1.6)*.05];hy=Math.sin(t*.5)*.25;}
   an.rigY=lerp(an.rigY,rigY,k);an.rx=lerp(an.rx,rx,k);for(let i=0;i<2;i++){an.l[i]=lerp(an.l[i],l[i],k);an.a[i]=lerp(an.a[i],ar[i],k);an.az[i]=lerp(an.az[i],az[i],k);}
   P.rig.position.y=an.rigY+bob;P.rig.rotation.x=an.rx;P.legs.forEach((g,i)=>g.rotation.x=an.l[i]);P.arms.forEach((g,i)=>{g.rotation.x=an.a[i];g.rotation.z=-an.az[i];});P.head.rotation.y=hy;
-  if(A==='idle'||A==='sit')P.rig.scale.y=1+Math.sin(t*2)*.01;if(A==='nap'){P.head.rotation.z=lerp(P.head.rotation.z,.35,k);P.rig.scale.y=1+Math.sin(t*1.2)*.02;}else if(P.head.rotation.z)P.head.rotation.z=lerp(P.head.rotation.z,0,k);
+  if(A==='idle'||A==='sit')P.rig.scale.y=1+Math.sin(t*2)*.01;if(A==='nap'){ // 꾸벅꾸벅 졸기: 눈을 감고, 고개가 천천히 떨어졌다가 번쩍 들림 (4.2초마다)
+      if(P.eyes)P.eyes.forEach(e=>{e.scale.y=lerp(e.scale.y,.16,k);});if(P.eyeHi)P.eyeHi.forEach(h=>h.visible=false);
+      const ph=((t+(v.eph||0)*9)%4.2)/4.2,drop=ph<.82?Math.pow(ph/.82,1.6)*.55:.55*(1-(ph-.82)/.18*1.25);
+      P.head.rotation.x=Math.max(-.08,drop);P.head.rotation.z=lerp(P.head.rotation.z,.12+Math.sin(t*.9)*.04,k);P.rig.scale.y=1+Math.sin(t*1.2)*.02;}
+    else{if(P.head.rotation.z)P.head.rotation.z=lerp(P.head.rotation.z,0,k);if(P.head.rotation.x)P.head.rotation.x=lerp(P.head.rotation.x,0,k);
+      if(P.eyes&&P.eyes[0]&&P.eyes[0].scale.y!==1){P.eyes.forEach(e=>{e.scale.y=lerp(e.scale.y,1,Math.min(1,k*2));if(Math.abs(e.scale.y-1)<.02)e.scale.y=1;});if(P.eyeHi)P.eyeHi.forEach(h=>h.visible=true);}}
   // 이름표 · 말풍선
   if(v.bubT>0){v.bubT-=dt;if(v.bubT<=0)v.tag.querySelector('.bub').classList.remove('on');}if(v.emoT>0&&v.emoT<90){v.emoT-=dt;if(v.emoT<=0)unemo(v);}
   v3.set(v.pos.x,v.y+(v.arc||0)+(A==='sit'||A==='nap'?1.75:2.15)*(v.kid?.78:1),v.pos.z).project(camera);const sx=(v3.x*.5+.5)*innerWidth,sy=(-v3.y*.5+.5)*innerHeight;
@@ -4086,7 +4091,7 @@ function npcGo(v,x,z,task,extra){let[nx,nz]=[x,z];
   if(task==='fish'&&!(extra&&extra.pal)&&!spotFree(nx,nz,v)&&extra&&extra.fx!=null){const pond=Math.hypot(extra.fx-POND.x,extra.fz-POND.z)<1;
     for(const k of[1,-1,2,-2,3,-3]){let tx,tz,fx2,fz2;if(pond){const an=Math.atan2(nx-POND.x,nz-POND.z)+k*.45;tx=POND.x+Math.sin(an)*(POND.r+.85);tz=POND.z+Math.cos(an)*(POND.r+.85);fx2=POND.x;fz2=POND.z;}
       else{const sd=Math.sign(nx-extra.fx)||1;tz=nz+k*1.9;tx=streamX(tz)+sd*2.05;fx2=streamX(tz);fz2=tz;}
-      if(spotFree(tx,tz,v)&&!blockedAt(tx,tz,{av:1,plan:null})&&!inWater(tx,tz)){nx=tx;nz=tz;extra.fx=fx2;extra.fz=fz2;break;}}}if(v.task&&v.task.k==='cook'&&task!=='cook')aguFire=0;v.task=Object.assign({k:task,x:nx,z:nz},extra||{});if(v.rod){v.p.root.remove(v.rod);v.rod=null;}spoonOff(v);v.hidden=false;v.anim='walk';avGo(v,nx,nz,Object.assign({kind:'npc'},extra&&extra.y!=null?{y:extra.y}:{}));v.goal.kind='npc';v.tT=99;}
+      if(spotFree(tx,tz,v)&&!blockedAt(tx,tz,{av:1,plan:null})&&!inWater(tx,tz)){nx=tx;nz=tz;extra.fx=fx2;extra.fz=fz2;break;}}}if(v.task&&v.task.k==='cook'&&task!=='cook')aguFire=0;v.task=Object.assign({k:task,x:nx,z:nz},extra||{});if(v.rod){v.rod.parent&&v.rod.parent.remove(v.rod);v.rod=null;}spoonOff(v);v.hidden=false;v.anim='walk';avGo(v,nx,nz,Object.assign({kind:'npc'},extra&&extra.y!=null?{y:extra.y}:{}));v.goal.kind='npc';v.tT=99;}
 const npcNight=H=>H>=21.5||H<7; // 할머니·할아버지·태은이: 아침 7시부터 활동, 밤 9시 반부터 집으로(10시 전 취침)
 function npcPick(v){const H=hourNow(),night=npcNight(H);
   if(night||wet()){if(!v.hidden)npcGo(v,rand(-1.2,1.2),-6.95,'home',{dur:night?999:30});else v.tT=10;return;}
@@ -4096,7 +4101,7 @@ function npcPick(v){const H=hourNow(),night=npcNight(H);
   opts.push([W.farm,()=>{const x=rand(-33.5,-26.5),z=rand(-2.5,4.8);npcGo(v,x,z,'farm',{dur:rand(16,28)});}]);
   opts.push([W.rest,()=>{if(Math.random()<.65)npcGo(v,NONG.x+rand(-.6,.6),NONG.z+3.2,'rest',{y:groundY(NONG.x,NONG.z)+.52,dur:rand(20,35),fx:NONG.x,fz:NONG.z+8});else{const P=POIS.find(q=>q.id==='wondu');npcGo(v,P.x+rand(-.4,.4),P.z+rand(-.3,.3),'rest',{y:P.y,dur:rand(20,35)});}}]);
   opts.push([W.pet,()=>{const c=animals.filter(a=>!a.pig&&!a.netDriven&&!a.mine&&a.state!=='walk'&&Math.hypot(a.pos.x-v.pos.x,a.pos.z-v.pos.z)<16);if(!c.length){v.tT=2;return;}const a=pick(c);
-    v.task={k:'pet',who:a,dur:3};v.hidden=false;if(v.rod){v.p.root.remove(v.rod);v.rod=null;}avGo(v,a.pos.x,a.pos.z,{kind:'pet',who:a});v.tT=99;}]);
+    v.task={k:'pet',who:a,dur:3};v.hidden=false;if(v.rod){v.rod.parent&&v.rod.parent.remove(v.rod);v.rod=null;}avGo(v,a.pos.x,a.pos.z,{kind:'pet',who:a});v.tT=99;}]);
   opts.push([W.home,()=>npcGo(v,rand(-1.2,1.2),-6.95,'home',{dur:rand(25,50)})]);
   opts.push([W.cook,()=>{if(NPCS.some(o=>o!==v&&o.task&&o.task.k==='cook')){v.tT=1;return;}const an=-.35;npcGo(v,AGU.x+Math.sin(an)*1.35,AGU.z+Math.cos(an)*1.35,'cook',{fx:AGU.x,fz:AGU.z,dur:rand(22,32)});}]);
   opts.push([W.stroll,()=>{const x=rand(-8,9),z=rand(-3,11);npcGo(v,x,z,'stroll',{dur:rand(3,7)});}]);
@@ -4201,8 +4206,11 @@ function kidTool(v,kind){const g=new THREE.Group();
   if(kind==='net'){const st=new THREE.Mesh(cyl(.014,.014,1.15,6),toon('#c9a26a'));st.rotation.x=.9;st.position.set(.26,.95,.38);g.add(st);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.15,.012,4,16),toon('#3a8fd8'));ring.position.set(.26,1.4,.86);ring.rotation.x=.9;g.add(ring);
     const net=new THREE.Mesh(new THREE.ConeGeometry(.145,.26,12,1,true),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.55,side:THREE.DoubleSide}));net.position.set(.26,1.3,.95);net.rotation.x=.9+Math.PI;g.add(net);}
-  else if(kind==='fox'){const st=new THREE.Mesh(cyl(.008,.01,.6,4),toon('#8fae5a'));st.rotation.x=1.2;st.position.set(.22,.62,.45);g.add(st);
-    const tip=new THREE.Mesh(sphG(.05,8,6),toon('#d8d07a'));tip.scale.set(.7,.7,1.8);tip.position.set(.22,.7,.74);g.add(tip);g.userData.tip=tip;}
+  else if(kind==='fox'){ // 강아지풀: 오른손에 쥐고, 팔과 함께 움직임
+    const h=new THREE.Group();h.position.set(0,-.33,.03);h.rotation.x=-1.4;
+    const st=new THREE.Mesh(cyl(.008,.011,.55,4),toon('#8fae5a'));st.position.y=-.27;h.add(st);
+    const tip=new THREE.Mesh(sphG(.05,8,6),toon('#d8d07a'));tip.scale.set(.7,1.8,.7);tip.position.y=-.58;h.add(tip);
+    h.userData.tip=tip;h.userData.arm=1;v.p.arms[1].add(h);v.rod=h;return h;}
   v.p.root.add(g);v.rod=g;return g;}
 function kidSpot(x,z){for(let i=0;i<8;i++){if(!blockedAt(x,z,{plan:null})&&!inWater(x,z))return[x,z];x=rand(-6,6);z=rand(-2,9);}return[0,4];}
 function kidChase(v,a,n){const an=Math.atan2(v.pos.x-a.pos.x,v.pos.z-a.pos.z)+rand(-.9,.9),r=rand(2.6,4);const[x,z]=kidSpot(clamp(v.pos.x+Math.sin(an)*r,-30,30),clamp(v.pos.z+Math.cos(an)*r,-30,30));
@@ -4226,7 +4234,7 @@ function kidPick(v){const T0=v.task;if(T0&&T0.next){const f=T0.next;T0.next=null
   opts.push([1.2,()=>{const[x,z]=kidSpot(rand(-5,5),rand(1,8.5));npcGo(v,x,z,'hop',{dur:rand(4,6)});}]);
   if(myAv&&!touring&&(v.talkCD||0)<=0)opts.push([2.6,()=>{const an=Math.atan2(v.pos.x-myAv.pos.x,v.pos.z-myAv.pos.z),[x,z]=kidSpot(myAv.pos.x+Math.sin(an)*1.3,myAv.pos.z+Math.cos(an)*1.3);v.spd=2.8;npcGo(v,x,z,'talk',{dur:8});}]);
   if(H>=12&&H<16)opts.push([1.4,()=>{npcGo(v,rand(-3,3),-7.65,'nap',{y:.94,dur:rand(28,45),fx:0,fz:4});}]);
-  opts.push([1,()=>{const c=animals.filter(a=>!a.pig&&free(a)&&a.state!=='walk');if(!c.length){v.tT=1;return;}const a=pick(c);v.task={k:'pet',who:a,dur:3};v.hidden=false;if(v.rod){v.p.root.remove(v.rod);v.rod=null;}avGo(v,a.pos.x,a.pos.z,{kind:'pet',who:a});v.tT=99;}]);
+  opts.push([1,()=>{const c=animals.filter(a=>!a.pig&&free(a)&&a.state!=='walk');if(!c.length){v.tT=1;return;}const a=pick(c);v.task={k:'pet',who:a,dur:3};v.hidden=false;if(v.rod){v.rod.parent&&v.rod.parent.remove(v.rod);v.rod=null;}avGo(v,a.pos.x,a.pos.z,{kind:'pet',who:a});v.tT=99;}]);
   opts.push([1,()=>{const[x,z]=kidSpot(rand(-9,10),rand(-3,11));if(Math.random()<.5)v.spd=2.9;npcGo(v,x,z,'stroll',{dur:rand(2,5)});}]);
   let sm=opts.reduce((t,o)=>t+o[0],0),r=Math.random()*sm;for(const o of opts){r-=o[0];if(r<=0){o[1]();return;}}}
 function kidArrive(v,T){const k=T.k,pal=T.pal;
@@ -4237,7 +4245,7 @@ function kidArrive(v,T){const k=T.k,pal=T.pal;
   if(k==='eat'){v.anim='crouch';v.animT=3;emo(v,'😋',4);kidSay(v,'eat');diary('태은이가 아궁이 앞에서 할머니 할아버지가 해 주신 음식을 맛있게 먹었어요','kideat');return true;}
   if(k==='chase'){const a=T.who;v.anim='idle';if(a&&animals.includes(a))v.dirT=Math.atan2(a.pos.x-v.pos.x,a.pos.z-v.pos.z);
     if(T.n>1){v.tT=.35;if(Math.random()<.5)emo(v,pick(['😆','😄']),1.2);T.next=()=>kidChase(v,a,T.n-1);}
-    else{v.tT=.6;T.next=()=>{if(!a||!animals.includes(a)){npcPick(v);return;}kidSay(v,'dogEnd');v.task={k:'pet',who:a,dur:3};if(v.rod){v.p.root.remove(v.rod);v.rod=null;}v.spd=2.1;avGo(v,a.pos.x,a.pos.z,{kind:'pet',who:a});v.tT=99;diary(`태은이가 ${a.name}${a.name&&/[가-힣]$/.test(a.name)&&((a.name.charCodeAt(a.name.length-1)-44032)%28)?'이랑':'랑'} 마당에서 달리기 시합을 했어요`,'kidchase'+a.id);};}return true;}
+    else{v.tT=.6;T.next=()=>{if(!a||!animals.includes(a)){npcPick(v);return;}kidSay(v,'dogEnd');v.task={k:'pet',who:a,dur:3};if(v.rod){v.rod.parent&&v.rod.parent.remove(v.rod);v.rod=null;}v.spd=2.1;avGo(v,a.pos.x,a.pos.z,{kind:'pet',who:a});v.tT=99;diary(`태은이가 ${a.name}${a.name&&/[가-힣]$/.test(a.name)&&((a.name.charCodeAt(a.name.length-1)-44032)%28)?'이랑':'랑'} 마당에서 달리기 시합을 했어요`,'kidchase'+a.id);};}return true;}
   if(k==='cat'){const a=T.who;v.anim='tease';kidTool(v,'fox');kidSay(v,'cat');T.t=0;if(a&&animals.includes(a)&&a.pose!=='sleep'){a.call=[v.pos.x+Math.sin(v.dir)*.9,v.pos.z+Math.cos(v.dir)*.9];a.state='idle';a.timer=.3;}return true;}
   if(k==='gp'){v.anim='crouch';v.animT=T.dur;v.dirT=Math.PI;kidSay(v,'gp');emo(v,'🥬',3);animals.filter(q=>q.pig&&!q.netDriven).forEach((p,i)=>{if(p.pose!=='sleep'){p.call=[v.pos.x,v.pos.z];p.state='idle';p.timer=.3+i*.5;setTimeout(()=>say(p,pick(['뀨잇! 뀨이잇!','뀨뀨! 풀이다!','뀨이~ 고마워!']),2.8),2200+i*1300);}});diary('태은이가 기니피그들에게 풀을 줬어요','kidgp');return true;}
   if(k==='bug'){v.anim='net';if(!v.rod)kidTool(v,'net');if(T.n>1){v.tT=1.4;kidSay(v,'bug',2);const n=T.n;T.next=()=>{const Z=ZONES.flower,an=rand(0,6.28),x=Z.x+Math.sin(an)*2.2,z=Z.z+Math.cos(an)*2.2;npcGo(v,x,z,'bug',{n:n-1,dur:1.6});kidTool(v,'net');};}
@@ -4250,7 +4258,7 @@ function kidArrive(v,T){const k=T.k,pal=T.pal;
 function kidTick(v,dt,t){const T=v.task;if(!T)return;
   if(T.k==='talk'&&v.path.length&&myAv&&Math.hypot(T.x-myAv.pos.x,T.z-myAv.pos.z)>2.5){const an=Math.atan2(v.pos.x-myAv.pos.x,v.pos.z-myAv.pos.z),[x,z]=kidSpot(myAv.pos.x+Math.sin(an)*1.3,myAv.pos.z+Math.cos(an)*1.3);T.x=x;T.z=z;avGo(v,x,z,{kind:'npc'});}
   if(v.path.length)return;
-  if(T.k==='cat'&&v.anim==='tease'){T.t+=dt;if(v.rod&&v.rod.userData.tip)v.rod.userData.tip.position.x=.22+Math.sin(t*7)*.12;const a=T.who;if(T.t>3.5&&!T.h&&a&&animals.includes(a)){T.h=1;spawnHearts(a,3);say(a,pick(['냥! 냥!','냐앙~ 잡았다!','냥냥!']),2.6);if(a.sp==='cat')voice(a,'purr');diary(`태은이가 ${wa(a.name)} 강아지풀로 놀았어요`,'kidcat'+a.id);}}
+  if(T.k==='cat'&&v.anim==='tease'){T.t+=dt;if(v.rod&&v.rod.userData.arm)v.rod.rotation.z=Math.sin(t*7)*.35;const a=T.who;if(T.t>3.5&&!T.h&&a&&animals.includes(a)){T.h=1;spawnHearts(a,3);say(a,pick(['냥! 냥!','냐앙~ 잡았다!','냥냥!']),2.6);if(a.sp==='cat')voice(a,'purr');diary(`태은이가 ${wa(a.name)} 강아지풀로 놀았어요`,'kidcat'+a.id);}}
   if(T.k==='skip'&&v.anim==='throw'){T.th-=dt;if(T.th<=0&&T.c<3){T.th=2.4;T.c++;const n=2+Math.floor(Math.random()*4),dx=Math.sin(v.dir),dz=Math.cos(v.dir);for(let i=0;i<n;i++)setTimeout(()=>{const x=v.pos.x+dx*(1.8+i*.75),z=v.pos.z+dz*(1.8+i*.75);emit(x,waterY(x,z)+.04,z,'#e6f7ff',6,1.1,1.8);},350+i*260);
       if(T.c===3)setTimeout(()=>{if(v.task===T){kidSay(v,'skipOk');emo(v,'🙌',2);diary('태은이가 개울에서 물수제비를 떴어요','kidskip');}},1600);}}
   if(T.k==='hop'&&v.anim==='jump'&&Math.random()<dt*1.6)emit(v.pos.x,v.y+.05,v.pos.z,'#c9e3a0',3,.6,1.2);}
